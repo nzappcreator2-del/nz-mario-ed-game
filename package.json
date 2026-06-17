@@ -1,0 +1,21 @@
+{
+  "name": "nz-mario-ed-game",
+  "version": "1.0.0",
+  "description": "Super Mario Bros clone in Javascript with modern UI and TDD",
+  "main": "index.html",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint \"js/**/*.js\"",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "eslint": "^9.20.0",
+    "globals": "^15.15.0",
+    "vite": "^6.1.0",
+    "vitest": "^3.0.5"
+  }
+}

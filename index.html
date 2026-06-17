@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <title>ซูเปอร์มาริโอ้แลนด์ - ตู้เกมอาร์เคดสยาม 8-Bit</title>
+    <meta name="description" content="เกมซูเปอร์มาริโอ้ฉบับดั้งเดิมปรับปรุงเพื่อรองรับการเล่นบนเว็บเบราว์เซอร์ พร้อม UI ภาษาไทยทันสมัยและระบบปุ่มกดเสมือน">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <!-- 🍄 เพิ่ม Inline SVG Favicon เพื่อแก้ปัญหาระบบหาไฟล์ Favicon ไม่พบ (404 Not Found) -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍄</text></svg>">
+
+    <!-- 🌐 นำเข้าฟอนต์สไตล์โมเดิร์นไทยและพิกเซลเรโทรจาก Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+
+    <style>
+      :root {
+        --bg-dark: #05020c;
+        --primary-neon: #ff007f;
+        --secondary-neon: #00f0ff;
+        --accent-yellow: #ffdf00;
+        --overlay-bg: rgba(17, 9, 36, 0.75);
+        --overlay-border: rgba(255, 255, 255, 0.12);
+        --neon-glow-red: 0 0 15px rgba(255, 0, 127, 0.8), inset 0 0 10px rgba(255, 0, 127, 0.4);
+        --neon-glow-cyan: 0 0 15px rgba(0, 240, 255, 0.8), inset 0 0 10px rgba(0, 240, 255, 0.4);
+        --text-shadow: 0 2px 4px rgba(0,0,0,0.85);
+      }
+
+      * {
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background-color: var(--bg-dark);
+        color: #ffffff;
+        font-family: 'Kanit', sans-serif;
+        overflow: hidden;
+        position: relative;
+      }
+
+      /* 📺 หน้าจอเกม Canvas แสดงผลเต็มจอ */
+      .screen-wrapper {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background-color: #000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1;
+        overflow: hidden;
+      }
+
+      /* สแกนไลน์จอแก้ว CRT ครอบคลุมทั้งหน้าจอ */
+      .screen-wrapper::after {
+        content: " ";
+        display: block;
+        position: absolute;
+        top: 0; left: 0; bottom: 0; right: 0;
+        background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                    linear-gradient(90deg, rgba(255, 0, 0, 0.04), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.04));
+        z-index: 5;
+        background-size: 100% 3px, 3px 100%;
+        pointer-events: none;
+      }
+
+      #canvas-container {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #canvas-container canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: fill; /* 🎮 ยืดภาพเต็มจอสมบูรณ์แบบโดยไม่มีขอบดำซ้ายขวา */
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+
+      /* 📊 แผงข้อมูล HUD แบบลอยทับด้านบน (Overlay HUD) */
+      .overlay-hud {
+        position: absolute;
+        top: 15px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 999; /* ปรับระดับชั้นข้อมูลให้อยู่บนสุดเสมอ ป้องกันองค์ประกอบอื่นทับซ้อน */
+        width: 90%;
+        max-width: 800px;
+        background: var(--overlay-bg);
+        border: 2px solid var(--overlay-border);
+        border-radius: 16px;
+        padding: 8px 20px;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        display: flex;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      }
+
+      .hud-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+      }
+
+      .hud-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #b3aed4;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .hud-value {
+        font-family: 'Press Start 2P', monospace;
+        font-size: 13px;
+        color: #ffffff;
+        text-shadow: var(--text-shadow);
+      }
+
+      .hud-value.gold {
+        color: var(--accent-yellow);
+        text-shadow: 0 0 5px rgba(255, 223, 0, 0.5);
+      }
+
+      .hud-value.danger {
+        color: var(--primary-neon);
+        animation: pulse-danger 0.6s infinite alternate;
+      }
+
+      @keyframes pulse-danger {
+        from { text-shadow: 0 0 2px rgba(255, 0, 127, 0.3); }
+        to { text-shadow: 0 0 12px rgba(255, 0, 127, 0.9); color: #ff55aa; }
+      }
+
+      /* ⚙️ รายการตั้งค่าเวลาเล่นแบบฝังตัวในแถบ HUD แถวเดียวกับ Score (Inline Settings Item) */
+      .settings-inline-item {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* ปุ่มฟันเฟืองสไตล์มินิมัลกะทัดรัด */
+      .settings-toggle-btn {
+        pointer-events: auto;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1.5px solid rgba(255, 255, 255, 0.15);
+        color: #fff;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.95rem;
+        transition: all 0.2s ease;
+        outline: none;
+      }
+
+      .settings-toggle-btn:hover {
+        border-color: var(--secondary-neon);
+        background: rgba(0, 240, 255, 0.15);
+        box-shadow: 0 0 8px rgba(0, 240, 255, 0.2);
+      }
+
+      .settings-toggle-btn.active {
+        border-color: var(--primary-neon);
+        box-shadow: var(--neon-glow-red);
+        background: rgba(255, 0, 127, 0.15);
+      }
+
+      /* กล่องแผงเลือกเวลาปรับตั้งค่า (ลอยลงมาใต้ปุ่มฟันเฟืองโดยตรง) */
+      .time-config-box {
+        pointer-events: auto;
+        position: absolute;
+        top: 48px; /* ลอยอยู่ข้างใต้ HUD พอดี */
+        right: 0; /* จัดตำแหน่งยึดขอบขวาเพื่อป้องกันไม่ให้แผงเวลาล้นจอฝั่งขวา */
+        left: auto;
+        background: rgba(17, 9, 36, 0.95); /* เพิ่มความเข้มเพื่อให้มองเห็นได้ชัดเจน */
+        border: 2px solid var(--overlay-border);
+        border-radius: 12px;
+        padding: 6px 12px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        box-shadow: 0 8px 30px rgba(0,0,0,0.85); /* มิติเงามืดช่วยดันวัตถุให้เด่น */
+        opacity: 0;
+        transform: scale(0.9) translateY(-10px);
+        pointer-events: none;
+        transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        z-index: 9999; /* ตั้งค่า z-index ระดับสูงสุดเพื่อป้องกันไม่ให้ปุ่มหรือหน้าต่างอื่นทับ */
+        white-space: nowrap; /* ป้องกันแถบปุ่มขึ้นบรรทัดใหม่ */
+      }
+
+      .time-config-box.show {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+        pointer-events: auto;
+      }
+
+      .config-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: #b3aed4;
+        text-shadow: var(--text-shadow);
+      }
+
+      .time-preset-btn, .lives-preset-btn {
+        background: rgba(30, 16, 56, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: #d1caeb;
+        font-family: 'Kanit', sans-serif;
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        outline: none;
+      }
+
+      .time-preset-btn:hover, .lives-preset-btn:hover {
+        border-color: var(--secondary-neon);
+        color: #fff;
+      }
+
+      .time-preset-btn.active, .lives-preset-btn.active {
+        background: var(--secondary-neon);
+        color: #05020c;
+        border-color: #fff;
+        box-shadow: var(--neon-glow-cyan);
+      }
+
+      /* 🏆 หน้าจอสรุปคะแนนหลังผ่านด่าน */
+      .stage-clear-overlay {
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(5, 2, 12, 0.92);
+        z-index: 99999; /* ชั้นบนสุดเพื่อทับทุกลิสต์คอนโทรลเลอร์ */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.5s ease;
+      }
+
+      .stage-clear-overlay.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .summary-card {
+        background: rgba(22, 13, 46, 0.96);
+        border: 3px solid var(--accent-yellow);
+        box-shadow: 0 0 35px rgba(255, 223, 0, 0.45), inset 0 0 20px rgba(255, 223, 0, 0.2);
+        border-radius: 24px;
+        padding: 30px 40px;
+        max-width: 480px;
+        width: 90%;
+        text-align: center;
+        transform: scale(0.8) translateY(30px);
+        transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      }
+
+      .stage-clear-overlay.show .summary-card {
+        transform: scale(1) translateY(0);
+      }
+
+      .summary-title {
+        margin-top: 0;
+        color: var(--accent-yellow);
+        font-size: 1.6rem;
+        font-weight: 700;
+        text-shadow: 0 0 10px rgba(255, 223, 0, 0.6);
+        animation: pulse-title 1.2s infinite alternate ease-in-out;
+      }
+
+      @keyframes pulse-title {
+        from { transform: scale(0.96); }
+        to { transform: scale(1.04); }
+      }
+
+      .summary-world {
+        font-family: 'Press Start 2P', monospace;
+        font-size: 1.1rem;
+        color: var(--secondary-neon);
+        margin: 10px 0 25px 0;
+        text-shadow: var(--text-shadow);
+      }
+
+      .summary-details {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        margin-bottom: 25px;
+      }
+
+      .summary-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 1.05rem;
+        color: #d1caeb;
+        border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
+        padding-bottom: 8px;
+      }
+
+      .summary-row.total {
+        border-bottom: none;
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: #fff;
+        background: rgba(255, 0, 127, 0.18);
+        padding: 10px 15px;
+        border-radius: 12px;
+        border: 1.5px solid rgba(255, 0, 127, 0.3);
+        box-shadow: var(--neon-glow-red);
+      }
+
+      .summary-hint {
+        font-size: 0.85rem;
+        color: #897fb5;
+        animation: blink-text 1.2s infinite;
+      }
+
+      @keyframes blink-text {
+        0%, 100% { opacity: 0.4; }
+        50% { opacity: 1; }
+      }
+
+      /* 💀 หน้าจอ Game Over */
+      .game-over-overlay {
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(5, 2, 12, 0.96);
+        z-index: 99999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.5s ease;
+      }
+
+      .game-over-overlay.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .game-over-card {
+        background: rgba(20, 5, 5, 0.97);
+        border: 3px solid var(--primary-neon);
+        box-shadow: 0 0 40px rgba(255, 0, 127, 0.5), inset 0 0 20px rgba(255, 0, 127, 0.2);
+        border-radius: 24px;
+        padding: 35px 40px;
+        max-width: 420px;
+        width: 90%;
+        text-align: center;
+        transform: scale(0.8) translateY(30px);
+        transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      }
+
+      .game-over-overlay.show .game-over-card {
+        transform: scale(1) translateY(0);
+      }
+
+      .game-over-title {
+        margin-top: 0;
+        color: var(--primary-neon);
+        font-size: 2rem;
+        font-weight: 700;
+        text-shadow: var(--neon-glow-red);
+        margin-bottom: 25px;
+        animation: pulse-title 0.8s infinite alternate ease-in-out;
+      }
+
+      .restart-btn {
+        background: var(--secondary-neon);
+        color: #05020c;
+        border: none;
+        padding: 10px 28px;
+        border-radius: 12px;
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 1rem;
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 12px rgba(0, 240, 255, 0.3);
+        outline: none;
+        margin-top: 15px;
+        font-family: 'Kanit', sans-serif;
+      }
+
+      .restart-btn:hover {
+        transform: scale(1.05);
+        box-shadow: var(--neon-glow-cyan);
+      }
+
+      .config-input {
+        background: rgba(5, 2, 12, 0.8);
+        border: 1.5px solid rgba(255, 255, 255, 0.2);
+        border-radius: 6px;
+        color: white;
+        font-family: 'Kanit', sans-serif;
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 2px 6px;
+        width: 85px;
+        outline: none;
+        transition: all 0.2s ease;
+        text-align: center;
+      }
+
+      .config-input:focus {
+        border-color: var(--primary-neon);
+        box-shadow: var(--neon-glow-red);
+      }
+
+      /* 🕹️ แผงควบคุม D-Pad และปุ่มสัมผัสลอยทับด้านล่าง (Overlay Controller) */
+      .overlay-controller {
+        position: absolute;
+        bottom: 25px;
+        left: 0;
+        right: 0;
+        z-index: 10;
+        pointer-events: none; /* เพื่อไม่ให้ตัวแผงบล็อกเมาส์ แต่ปุ่มในแผงกดได้ปกติ */
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding: 0 30px;
+        width: 100%;
+        max-width: 960px;
+        margin: 0 auto;
+      }
+
+      .controller-group {
+        pointer-events: auto; /* เปิดให้คลิก/สัมผัสได้ */
+        display: flex;
+        align-items: center;
+      }
+
+      /* แป้นทิศทาง D-PAD แบบลอยตัว */
+      .dpad-container {
+        display: grid;
+        grid-template-columns: repeat(3, 48px);
+        grid-template-rows: repeat(3, 48px);
+        gap: 3px;
+        background: rgba(17, 9, 36, 0.4);
+        padding: 6px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .ctrl-btn {
+        background: rgba(44, 26, 77, 0.7);
+        border: 1.5px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-weight: bold;
+        font-size: 1.1rem;
+        cursor: pointer;
+        transition: background 0.1s, transform 0.1s, box-shadow 0.1s;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+      }
+
+      .ctrl-btn:active, .ctrl-btn.active {
+        background: var(--secondary-neon);
+        border-color: #fff;
+        box-shadow: var(--neon-glow-cyan);
+        transform: scale(0.9);
+      }
+
+      .dpad-up    { grid-column: 2; grid-row: 1; border-radius: 8px 8px 4px 4px; }
+      .dpad-left  { grid-column: 1; grid-row: 2; border-radius: 8px 4px 4px 8px; }
+      .dpad-down  { grid-column: 2; grid-row: 2; border-radius: 4px; }
+      .dpad-right { grid-column: 3; grid-row: 2; border-radius: 4px 8px 8px 4px; }
+
+      /* ปุ่ม Action ลอยตัว */
+      .action-container {
+        display: flex;
+        gap: 16px;
+        background: rgba(17, 9, 36, 0.4);
+        padding: 8px 12px;
+        border-radius: 40px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .action-btn {
+        width: 62px;
+        height: 62px;
+        border-radius: 50%;
+        background: rgba(255, 0, 127, 0.6);
+        border: 2.5px solid rgba(255, 255, 255, 0.18);
+        color: white;
+        font-weight: 700;
+        font-size: 1rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 5px 12px rgba(0,0,0,0.4);
+        transition: transform 0.1s, background 0.1s, box-shadow 0.1s;
+      }
+
+      .action-btn:active, .action-btn.active {
+        background: var(--primary-neon);
+        border-color: #fff;
+        box-shadow: var(--neon-glow-red);
+        transform: translateY(2px) scale(0.92);
+      }
+
+      .action-btn span {
+        font-size: 0.55rem;
+        opacity: 0.75;
+      }
+
+      /* 🛠️ ปุ่มมุมบนซ้ายและขวาสำหรับควบคุมระบบ */
+      .utility-bar {
+        position: absolute;
+        top: 80px; /* เลื่อนกลับขึ้นมาเพราะประหยัดพื้นที่แถบขนานแล้ว */
+        left: 50%;
+        transform: translateX(-50%);
+        width: 90%;
+        max-width: 800px;
+        z-index: 10;
+        display: flex;
+        justify-content: space-between;
+        pointer-events: none;
+      }
+
+      .util-btn {
+        pointer-events: auto;
+        background: var(--overlay-bg);
+        border: 1.5px solid var(--overlay-border);
+        color: #fff;
+        padding: 6px 14px;
+        border-radius: 12px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.8rem;
+        transition: all 0.2s ease;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .util-btn:hover {
+        border-color: var(--secondary-neon);
+        box-shadow: 0 0 10px rgba(0, 240, 255, 0.25);
+        background: #1d103f;
+      }
+
+      /* 📖 กล่องโมดอลคำแนะนำที่โปร่งแสงและเป็นระเบียบ (Overlay Help Modal) */
+      .help-modal {
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(5, 2, 12, 0.85);
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+      }
+
+      .help-modal.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .help-content {
+        background: rgba(22, 13, 46, 0.95);
+        border: 2px solid var(--secondary-neon);
+        box-shadow: var(--neon-glow-cyan);
+        border-radius: 24px;
+        padding: 30px;
+        max-width: 500px;
+        width: 90%;
+        text-align: center;
+        position: relative;
+        transform: translateY(20px);
+        transition: transform 0.3s ease;
+      }
+
+      .help-modal.show .help-content {
+        transform: translateY(0);
+      }
+
+      .help-content h2 {
+        margin-top: 0;
+        color: var(--secondary-neon);
+        font-size: 1.5rem;
+        font-weight: 700;
+      }
+
+      .help-grid {
+        text-align: left;
+        margin: 20px 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-size: 0.9rem;
+        color: #d1caeb;
+      }
+
+      .help-item {
+        display: flex;
+        justify-content: space-between;
+        border-bottom: 1px dashed rgba(255,255,255,0.08);
+        padding-bottom: 6px;
+      }
+
+      .help-key {
+        font-weight: 700;
+        color: var(--accent-yellow);
+      }
+
+      .close-help-btn {
+        background: var(--primary-neon);
+        color: white;
+        border: none;
+        padding: 8px 24px;
+        border-radius: 12px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 10px rgba(255,0,127,0.3);
+      }
+
+      .close-help-btn:hover {
+        transform: scale(1.05);
+        box-shadow: var(--neon-glow-red);
+      }
+
+      /* 📱 ซ่อน Virtual Controller บน Desktop ถ้าไม่มีทัชสกรีน */
+      @media (pointer: fine) {
+        .overlay-controller {
+          display: none;
+        }
+      }
+
+      /* แสดง Virtual Controller เสมอถ้าเป็นมือถือ/แท็บเล็ต หรือจอกว้างต่ำกว่า 900px */
+      @media (max-width: 900px) {
+        .overlay-controller {
+          display: flex;
+        }
+      }
+
+      /* 🌟 ป้ายข้อความเตือนการปลดล็อกเสียง */
+      .audio-toast {
+        position: fixed;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%) translateY(120px);
+        background: rgba(255, 0, 127, 0.95);
+        color: white;
+        padding: 12px 24px;
+        border-radius: 30px;
+        font-weight: 600;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+        z-index: 90;
+        transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.9rem;
+        cursor: pointer;
+      }
+
+      .audio-toast.show {
+        transform: translateX(-50%) translateY(-100px); /* ขยับขึ้นพ้น virtual controller */
+      }
+    </style>
+  </head>
+  <body>
+
+    <!-- 📺 จอแสดงผลเกมเต็มแผ่นหลัง -->
+    <div class="screen-wrapper">
+      <div id="canvas-container">
+        <!-- Canvas จะถูกแนบที่นี่โดย game.js -->
+      </div>
+    </div>
+
+    <!-- 📊 แผงข้อมูล HUD ลอยทับด้านบน (Overlay HUD) -->
+    <div class="overlay-hud">
+      <!-- 🏆 คะแนนสะสม -->
+      <div class="hud-item">
+        <span class="hud-label">คะแนน</span>
+        <span id="hud-score" class="hud-value gold">000000</span>
+      </div>
+
+      <!-- 🪙 เหรียญทอง -->
+      <div class="hud-item">
+        <span class="hud-label">เหรียญ</span>
+        <span id="hud-coins" class="hud-value gold">x00</span>
+      </div>
+
+      <!-- 🚩 ด่าน -->
+      <div class="hud-item">
+        <span class="hud-label">ด่าน</span>
+        <span id="hud-world" class="hud-value">1-1</span>
+      </div>
+
+      <!-- 💚 ชีวิต -->
+      <div class="hud-item">
+        <span class="hud-label">ชีวิต</span>
+        <span id="hud-lives" class="hud-value">3</span>
+      </div>
+
+      <!-- ⏱️ เวลาถอยหลัง และ ปุ่มตั้งค่าเวลาเล่น (ฟันเฟือง) อยู่ในแถวเดียวกัน -->
+      <div class="hud-item-time-group" style="display: flex; flex-direction: row; align-items: center; gap: 8px; position: relative;">
+        <!-- ⏱️ เวลาถอยหลัง -->
+        <div class="hud-item">
+          <span class="hud-label">เวลา</span>
+          <span id="hud-time" class="hud-value">400</span>
+        </div>
+
+        <!-- ⚙️ รายการตั้งค่าเวลาแบบฝังตัวขนานในแถวเดียวกับ Time (ตัวจับเวลา) -->
+        <div class="settings-inline-item">
+          <!-- ปุ่มฟันเฟืองสำหรับสลับแสดงผลเมนูตั้งค่า -->
+          <button id="btn-settings-toggle" class="settings-toggle-btn" title="ตั้งค่าระบบ">
+            ⚙️
+          </button>
+
+          <!-- ⏱️ แผงกำหนดค่าต่างๆ (Settings Box) ลอยลงมาใต้ตัวจับเวลา -->
+          <div id="time-config-box" class="time-config-box" style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px;">
+            <!-- โซนตั้งเวลาเล่น -->
+            <div style="display: flex; align-items: center; gap: 6px; width: 100%;">
+              <span class="config-label">⏱️ เวลาเล่น:</span>
+              <button class="time-preset-btn" data-time="100">100 วิ</button>
+              <button class="time-preset-btn" data-time="200">200 วิ</button>
+              <button class="time-preset-btn active" data-time="400">400 วิ</button>
+              <button class="time-preset-btn" id="btn-custom-time">ระบุเอง</button>
+              <input type="number" id="input-custom-time" class="config-input" style="display: none;" min="10" max="999" placeholder="10-999 วิ">
+            </div>
+            <!-- โซนตั้งชีวิตเริ่มต้น -->
+            <div style="display: flex; align-items: center; gap: 6px; width: 100%; border-top: 1px dashed rgba(255,255,255,0.15); padding-top: 6px;">
+              <span class="config-label">💚 ชีวิตเริ่มต้น:</span>
+              <button class="lives-preset-btn" data-lives="1">1 ชีวิต</button>
+              <button class="lives-preset-btn active" data-lives="3">3 ชีวิต</button>
+              <button class="lives-preset-btn" data-lives="5">5 ชีวิต</button>
+              <button class="lives-preset-btn" id="btn-custom-lives">ระบุเอง</button>
+              <input type="number" id="input-custom-lives" class="config-input" style="display: none; width: 70px;" min="1" max="99" placeholder="1-99 ชีวิต">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 🏆 หน้าจอสรุปคะแนนอลังการเมื่อผ่านด่าน (Stage Clear Summary Overlay) -->
+    <div id="stage-clear-overlay" class="stage-clear-overlay">
+      <div class="summary-card">
+        <h1 class="summary-title">⭐ ยินดีด้วย ผ่านด่านสำเร็จ! ⭐</h1>
+        <div class="summary-world" id="summary-world-text">WORLD 1-1</div>
+        
+        <div class="summary-details">
+          <div class="summary-row">
+            <span>🪙 เหรียญทองสะสมในด่าน:</span>
+            <span id="summary-coins">x0</span>
+          </div>
+          <div class="summary-row">
+            <span>⏱️ โบนัสเวลาที่เหลือ:</span>
+            <span id="summary-time">0</span>
+          </div>
+          <div class="summary-row total">
+            <span>🎉 คะแนนสะสมเพิ่ม:</span>
+            <span id="summary-bonus-score">+0</span>
+          </div>
+        </div>
+        
+        <div style="margin-top: 25px;">
+          <button id="btn-next-level" class="restart-btn" style="background: var(--accent-yellow); color: #05020c; box-shadow: 0 4px 12px rgba(255, 223, 0, 0.3); margin-top: 0;">ไปด่านถัดไป ➡️</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 💀 หน้าจอสรุปตอนจบเกม/ตายชีวิตหมด (Game Over Summary Overlay) -->
+    <div id="game-over-overlay" class="game-over-overlay">
+      <div class="game-over-card">
+        <h1 class="game-over-title">💀 GAME OVER 💀</h1>
+        <div class="summary-details">
+          <div class="summary-row">
+            <span>🏆 คะแนนรวมสุดท้าย:</span>
+            <span id="game-over-score" style="color: var(--accent-yellow); font-family: 'Press Start 2P', monospace; font-size: 0.95rem;">000000</span>
+          </div>
+        </div>
+        <button id="btn-restart-game" class="restart-btn">เริ่มเกมใหม่ 🔄</button>
+      </div>
+    </div>
+
+    <!-- 🛠️ แถบปุ่มช่วยเหลือและเปิดเสียงด้านล่าง HUD -->
+    <div class="utility-bar">
+      <button id="btn-audio-unlock" class="util-btn">
+        🔊 เปิดเสียง
+      </button>
+      <button id="btn-help-open" class="util-btn">
+        ❓ วิธีเล่น
+      </button>
+    </div>
+
+    <!-- 🕹️ ปุ่มควบคุมสัมผัสลอยทับ D-Pad และ Action สำหรับเล่นบนอุปกรณ์พกพา -->
+    <div class="overlay-controller">
+      <!-- ด้านซ้าย: D-pad -->
+      <div class="controller-group">
+        <div class="dpad-container">
+          <div class="ctrl-btn dpad-up" id="btn-up">▲</div>
+          <div class="ctrl-btn dpad-left" id="btn-left">◀</div>
+          <div class="ctrl-btn dpad-down" id="btn-down">▼</div>
+          <div class="ctrl-btn dpad-right" id="btn-right">▶</div>
+        </div>
+      </div>
+
+      <!-- ด้านขวา: Action buttons -->
+      <div class="controller-group">
+        <div class="action-container">
+          <div class="action-btn" id="btn-run">
+            <span>RUN</span>
+            <strong>Z</strong>
+          </div>
+          <div class="action-btn" id="btn-jump">
+            <span>JUMP</span>
+            <strong>X</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 📖 กล่องโมดอลช่วยอธิบายวิธีควบคุม (Overlay Help Modal) -->
+    <div id="modal-help" class="help-modal">
+      <div class="help-content">
+        <h2>🎮 วิธีการเล่นซูเปอร์มาริโอ้</h2>
+        <div class="help-grid">
+          <div class="help-item">
+            <span>เดินหน้า / ถอยหลัง</span>
+            <span class="help-key">ลูกศร ซ้าย / ขวา</span>
+          </div>
+          <div class="help-item">
+            <span>นั่งยอง / มุดลงท่อ</span>
+            <span class="help-key">ลูกศร ลง</span>
+          </div>
+          <div class="help-item">
+            <span>กระโดด</span>
+            <span class="help-key">ปุ่ม X / ปุ่มสัมผัส JUMP</span>
+          </div>
+          <div class="help-item">
+            <span>วิ่งเร็ว / ยิงลูกไฟ</span>
+            <span class="help-key">ปุ่ม Z / ปุ่มสัมผัส RUN</span>
+          </div>
+          <div class="help-item">
+            <span>หยุดเกมชั่วคราว</span>
+            <span class="help-key">Spacebar</span>
+          </div>
+        </div>
+        <button id="btn-help-close" class="close-help-btn">ตกลง เข้าใจแล้ว</button>
+      </div>
+    </div>
+
+    <!-- 🔔 การแจ้งเตือนเปิดเสียง -->
+    <div id="toast-audio" class="audio-toast">
+      🔊 คลิกตรงนี้เพื่อปลดล็อกเสียงประกอบ!
+    </div>
+
+    <!-- 📚 ลำดับการเรียกใช้สคริปต์เกมที่รองรับระบบ GameState และ TDD -->
+    <script type="text/javascript" src="js/util.js"></script>
+    <script type="text/javascript" src="js/input.js"></script>
+    <script type="text/javascript" src="js/resources.js"></script>
+    <script type="text/javascript" src="js/gamestate.js"></script>
+    <script type="text/javascript" src="js/sprite.js"></script>
+    <script type="text/javascript" src="js/entity.js"></script>
+    <script type="text/javascript" src="js/pipe.js"></script>
+    <script type="text/javascript" src="js/mushroom.js"></script>
+    <script type="text/javascript" src="js/fireflower.js"></script>
+    <script type="text/javascript" src="js/star.js"></script>
+    <script type="text/javascript" src="js/fireball.js"></script>
+    <script type="text/javascript" src="js/coin.js"></script>
+    <script type="text/javascript" src="js/bcoin.js"></script>
+    <script type="text/javascript" src="js/goomba.js"></script>
+    <script type="text/javascript" src="js/koopa.js"></script>
+    <script type="text/javascript" src="js/floor.js"></script>
+    <script type="text/javascript" src="js/block.js"></script>
+    <script type="text/javascript" src="js/rubble.js"></script>
+    <script type="text/javascript" src="js/prop.js"></script>
+    <script type="text/javascript" src="js/player.js"></script>
+    <script type="text/javascript" src="js/flag.js"></script>
+    <script type="text/javascript" src="js/levels/level.js"></script>
+    <script type="text/javascript" src="js/levels/11.js"></script>
+    <script type="text/javascript" src="js/levels/11tunnel.js"></script>
+    <script type="text/javascript" src="js/game.js"></script>
+
+    <!-- 🌌 สะพานเชื่อมการทำงานของ UI และการดึงข้อมูลจาก GameState -->
+    <script>
+      (function() {
+        let audioUnlocked = false;
+
+        // ⚙️ ตั้งค่าตัวแปรเก็บเวลาและชีวิตเริ่มต้นแบบกำหนดเอง
+        window.customInitialTime = 400;
+        window.customInitialLives = 3;
+
+        // ฟังก์ชันปลดล็อก Audio Context ป้องกันเบราว์เซอร์บล็อกเสียง
+        function unlockAudio() {
+          if (window.audioUnlocked) return;
+          window.audioUnlocked = true;
+          audioUnlocked = true; // เพื่อความเข้ากันได้กับส่วนอื่น
+
+          try {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) {
+              const ctx = new AudioContextClass();
+              if (ctx.state === 'suspended') {
+                ctx.resume();
+              }
+            }
+
+            // เล่นเพลงประกอบที่ถูกชะลอการเล่นไว้ (Deferred Playback)
+            if (window.pendingBgm) {
+              window.pendingBgm.play();
+              window.pendingBgm = null;
+              console.log("🔊 ปลดล็อกและเล่นเพลงที่ค้างอยู่สำเร็จ!");
+            } else if (window.music && window.music.overworld) {
+              window.music.overworld.play();
+              console.log("🔊 ปลดล็อกและเริ่มเล่นเพลงฉากหลังใหม่สำเร็จ!");
+            }
+
+            // ปิดปุ่มเปิดเสียง/ซ่อน toast
+            const toast = document.getElementById("toast-audio");
+            if (toast) toast.classList.remove("show");
+            
+            const unlockBtn = document.getElementById("btn-audio-unlock");
+            if (unlockBtn) {
+              unlockBtn.innerText = "🔊 เสียงเปิดแล้ว";
+              unlockBtn.style.background = "linear-gradient(135deg, #1f6b64 0%, #0d3835 100%)";
+              unlockBtn.style.borderColor = "var(--secondary-neon)";
+            }
+            
+            // ลบ interactions เพื่อประหยัด CPU
+            document.removeEventListener('click', unlockAudio);
+            document.removeEventListener('touchstart', unlockAudio);
+            document.removeEventListener('keydown', unlockAudio);
+          } catch(e) {
+            console.error("Error unlocking Audio:", e);
+          }
+        }
+
+        // ⚙️ ฟังก์ชันสำหรับตั้งค่าขีดจำกัดเวลา (Time Limit) ของบอร์ดระบบ
+        function updateTimeLimit(newTime) {
+          window.customInitialTime = newTime;
+          
+          if (window.gameState) {
+            window.gameState.setTimeLimit(newTime);
+            console.log("⚙️ ปรับตั้งค่าเวลาเริ่มต้นของด่านเป็น:", newTime, "วินาที");
+          }
+
+          // 🎵 แก้ไขบั๊กเพลงรันเร็วค้าง: รีเซ็ตระดับความเร็วของเสียงเพลงฉากหลังกลับเป็น 1.0 (ปกติ) เสมอเมื่อเริ่มเล่นรอบใหม่หรือปรับตั้งค่าเวลาเริ่มต้นใหม่
+          if (window.music) {
+            if (window.music.overworld) window.music.overworld.playbackRate = 1.0;
+            if (window.music.underground) window.music.underground.playbackRate = 1.0;
+          }
+          
+          // เล่นเอฟเฟกต์เสียงยืนยันการตั้งค่า (เสียง bump)
+          if (window.sounds && window.sounds.bump) {
+            window.sounds.bump.currentTime = 0;
+            window.sounds.bump.play();
+          }
+        }
+
+        // ⚙️ ฟังก์ชันสำหรับตั้งค่าชีวิตเริ่มต้น (Lives Limit) ของบอร์ดระบบ
+        function updateLivesLimit(newLives) {
+          window.customInitialLives = newLives;
+          if (window.gameState) {
+            window.gameState.lives = newLives;
+            console.log("⚙️ ปรับตั้งค่าชีวิตเริ่มต้นเป็น:", newLives, "ชีวิต");
+          }
+          if (window.sounds && window.sounds.bump) {
+            window.sounds.bump.currentTime = 0;
+            window.sounds.bump.play();
+          }
+        }
+
+        // ⚙️ จัดการสลับเปิด/ปิดแผงเลือกเวลาตั้งค่าผ่านปุ่มฟันเฟือง
+        const btnSettingsToggle = document.getElementById("btn-settings-toggle");
+        const timeConfigBox = document.getElementById("time-config-box");
+
+        btnSettingsToggle.addEventListener("click", (e) => {
+          const isShown = timeConfigBox.classList.contains("show");
+          if (isShown) {
+            timeConfigBox.classList.remove("show");
+            btnSettingsToggle.classList.remove("active");
+          } else {
+            timeConfigBox.classList.add("show");
+            btnSettingsToggle.classList.add("active");
+          }
+
+          // เล่นเสียงเอฟเฟกต์ตอบรับ
+          if (window.sounds && window.sounds.bump) {
+            window.sounds.bump.currentTime = 0;
+            window.sounds.bump.play();
+          }
+          e.stopPropagation();
+        });
+
+        // คลิกพื้นที่ภายนอกเพื่อซ่อนปิดกล่องตั้งค่าเวลา
+        document.addEventListener("click", (e) => {
+          if (!timeConfigBox.contains(e.target) && e.target !== btnSettingsToggle) {
+            timeConfigBox.classList.remove("show");
+            btnSettingsToggle.classList.remove("active");
+          }
+        });
+
+        // เชื่อมโยงปุ่ม Preset และการป้อนข้อมูลกำหนดเอง
+        const presetBtns = document.querySelectorAll(".time-preset-btn[data-time]");
+        const btnCustomTime = document.getElementById("btn-custom-time");
+        const inputCustomTime = document.getElementById("input-custom-time");
+
+        // จัดการคลิกปุ่ม Preset
+        presetBtns.forEach(btn => {
+          btn.addEventListener("click", () => {
+            // ลบ active class จากปุ่มทั้งหมด
+            presetBtns.forEach(b => b.classList.remove("active"));
+            btnCustomTime.classList.remove("active");
+            
+            // ซ่อนช่องกรอก input กำหนดเอง
+            inputCustomTime.style.display = "none";
+            
+            // เพิ่ม active class ในปุ่มที่เลือก
+            btn.classList.add("active");
+            
+            const timeVal = parseInt(btn.getAttribute("data-time"), 10);
+            updateTimeLimit(timeVal);
+          });
+        });
+
+        // จัดการคลิกปุ่ม "กำหนดเอง"
+        btnCustomTime.addEventListener("click", () => {
+          presetBtns.forEach(b => b.classList.remove("active"));
+          btnCustomTime.classList.add("active");
+          
+          // แสดงและโฟกัสที่ช่องกรอก
+          inputCustomTime.style.display = "inline-block";
+          inputCustomTime.focus();
+          
+          if (window.sounds && window.sounds.bump) {
+            window.sounds.bump.currentTime = 0;
+            window.sounds.bump.play();
+          }
+        });
+
+        // จัดการป้อนตัวเลขแบบกำหนดเอง (10 - 999 วินาที)
+        inputCustomTime.addEventListener("input", (e) => {
+          let timeVal = parseInt(e.target.value, 10);
+          if (isNaN(timeVal)) return;
+
+          if (timeVal < 10) timeVal = 10;
+          if (timeVal > 999) timeVal = 999;
+
+          updateTimeLimit(timeVal);
+        });
+
+        inputCustomTime.addEventListener("change", (e) => {
+          let timeVal = parseInt(e.target.value, 10);
+          if (isNaN(timeVal) || timeVal < 10) {
+            timeVal = 10;
+            inputCustomTime.value = 10;
+          }
+          if (timeVal > 999) {
+            timeVal = 999;
+            inputCustomTime.value = 999;
+          }
+          updateTimeLimit(timeVal);
+        });
+
+        // เชื่อมโยงปุ่ม Preset ชีวิตและการป้อนข้อมูลกำหนดเอง
+        const livesPresetBtns = document.querySelectorAll(".lives-preset-btn[data-lives]");
+        const btnCustomLives = document.getElementById("btn-custom-lives");
+        const inputCustomLives = document.getElementById("input-custom-lives");
+
+        livesPresetBtns.forEach(btn => {
+          btn.addEventListener("click", () => {
+            livesPresetBtns.forEach(b => b.classList.remove("active"));
+            btnCustomLives.classList.remove("active");
+            inputCustomLives.style.display = "none";
+            btn.classList.add("active");
+            const livesVal = parseInt(btn.getAttribute("data-lives"), 10);
+            updateLivesLimit(livesVal);
+          });
+        });
+
+        btnCustomLives.addEventListener("click", () => {
+          livesPresetBtns.forEach(b => b.classList.remove("active"));
+          btnCustomLives.classList.add("active");
+          inputCustomLives.style.display = "inline-block";
+          inputCustomLives.focus();
+          if (window.sounds && window.sounds.bump) {
+            window.sounds.bump.currentTime = 0;
+            window.sounds.bump.play();
+          }
+        });
+
+        inputCustomLives.addEventListener("input", (e) => {
+          let livesVal = parseInt(e.target.value, 10);
+          if (isNaN(livesVal)) return;
+          if (livesVal < 1) livesVal = 1;
+          if (livesVal > 99) livesVal = 99;
+          updateLivesLimit(livesVal);
+        });
+
+        inputCustomLives.addEventListener("change", (e) => {
+          let livesVal = parseInt(e.target.value, 10);
+          if (isNaN(livesVal) || livesVal < 1) {
+            livesVal = 1;
+            inputCustomLives.value = 1;
+          }
+          if (livesVal > 99) {
+            livesVal = 99;
+            inputCustomLives.value = 99;
+          }
+          updateLivesLimit(livesVal);
+        });
+
+        // แสดง Toast เพื่อแจ้งผู้ใช้หลังโหลดเว็บ 1.5 วินาที
+        setTimeout(() => {
+          if (!window.audioUnlocked) {
+            const toast = document.getElementById("toast-audio");
+            if (toast) {
+              toast.classList.add("show");
+              toast.addEventListener('click', () => {
+                unlockAudio();
+                toast.classList.remove("show");
+              });
+            }
+          }
+        }, 1500);
+
+        document.getElementById("btn-audio-unlock").addEventListener('click', (e) => {
+          unlockAudio();
+          e.stopPropagation();
+        });
+
+        // เปิดรับสิทธิ์ปลดล็อกเบื้องต้น
+        document.addEventListener('click', unlockAudio);
+        document.addEventListener('touchstart', unlockAudio);
+        document.addEventListener('keydown', unlockAudio);
+
+        // 🌉 สะพานส่งสัญญาณสำหรับเวิลด์บอส
+        window.pressMarioKey = function(keyCode, isDown) {
+          unlockAudio(); // พยายามปลดล็อกเสียงเมื่อมีการกดแป้นแรก
+
+          if (window.input && typeof window.input.set === 'function') {
+            let key;
+            switch(keyCode) {
+              case 37: key = 'LEFT'; break;
+              case 38: key = 'UP'; break;
+              case 39: key = 'RIGHT'; break;
+              case 40: key = 'DOWN'; break;
+              case 88: key = 'JUMP'; break; // X
+              case 90: key = 'RUN'; break;  // Z
+              case 32: key = 'SPACE'; break;
+            }
+            if (key) {
+              window.input.set(key, isDown);
+            }
+          }
+        };
+
+        // เชื่อมโยง Virtual controller เข้ากับปุ่มหน้าจอสัมผัส
+        const touchMappings = [
+          { id: 'btn-left', keyCode: 37 },
+          { id: 'btn-up', keyCode: 38 },
+          { id: 'btn-right', keyCode: 39 },
+          { id: 'btn-down', keyCode: 40 },
+          { id: 'btn-jump', keyCode: 88 },
+          { id: 'btn-run', keyCode: 90 }
+        ];
+
+        touchMappings.forEach(mapping => {
+          const el = document.getElementById(mapping.id);
+          if (el) {
+            const pressStart = (e) => {
+              e.preventDefault();
+              el.classList.add("active");
+              window.pressMarioKey(mapping.keyCode, true);
+              // ฟีดแบคการสั่นเบาๆ (ถ้าอุปกรณ์รองรับ)
+              if (navigator.vibrate) navigator.vibrate(15);
+            };
+
+            const pressEnd = (e) => {
+              e.preventDefault();
+              el.classList.remove("active");
+              window.pressMarioKey(mapping.keyCode, false);
+            };
+
+            el.addEventListener('touchstart', pressStart, { passive: false });
+            el.addEventListener('touchend', pressEnd, { passive: false });
+            el.addEventListener('touchcancel', pressEnd, { passive: false });
+
+            // เพิ่ม event เมาส์สำหรับทดสอบบนจอคอมพิวเตอร์
+            el.addEventListener('mousedown', (e) => {
+              el.classList.add("active");
+              window.pressMarioKey(mapping.keyCode, true);
+            });
+            el.addEventListener('mouseup', () => {
+              el.classList.remove("active");
+              window.pressMarioKey(mapping.keyCode, false);
+            });
+            el.addEventListener('mouseleave', () => {
+              el.classList.remove("active");
+              window.pressMarioKey(mapping.keyCode, false);
+            });
+          }
+        });
+
+        // 🔄 ระบบดึงข้อมูลจาก GameState มาอัปเดตหน้าปัด HUD (60 FPS loop)
+        function updateWebHUD() {
+          if (window.gameState && window.player) {
+            const Util = window.Mario.Util;
+
+            // ดึงข้อมูลผ่าน Util format
+            const scoreStr = Util.formatScore(window.gameState.score);
+            const coinsStr = "x" + Util.formatCoins(window.gameState.coins);
+            const timeStr = Util.formatTime(window.gameState.time);
+
+            document.getElementById("hud-score").innerText = scoreStr;
+            document.getElementById("hud-coins").innerText = coinsStr;
+            document.getElementById("hud-time").innerText = timeStr;
+            document.getElementById("hud-lives").innerText = window.gameState.lives;
+            document.getElementById("hud-world").innerText = window.gameState.world;
+
+            // กะพริบสีแดงเมื่อเวลาต่ำกว่าหรือเท่ากับ 10% ของเวลาเริ่มต้น
+            const timeElement = document.getElementById("hud-time");
+            const warningThreshold = Math.floor(window.gameState.initialTimeLimit * 0.1);
+            if (window.gameState.time <= warningThreshold && window.gameState.time > 0) {
+              timeElement.classList.add("danger");
+            } else {
+              timeElement.classList.remove("danger");
+            }
+          }
+          
+          // ระบบการเคลียร์ซ่อนหน้าจอสรุปด่านเมื่อผ่านไปยังด่านใหม่เรียบร้อยแล้ว
+          if (window.gameState && window.gameState.world !== window.lastLoggedWorld) {
+            window.lastLoggedWorld = window.gameState.world;
+            document.getElementById("stage-clear-overlay").classList.remove("show");
+            window.gameState.isLevelClearing = false;
+          }
+
+          requestAnimationFrame(updateWebHUD);
+        }
+
+        window.lastLoggedWorld = "1-1";
+        requestAnimationFrame(updateWebHUD);
+
+        // 📖 ระบบควบคุมการแสดงผลโมดอลวิธีเล่น (Help Modal)
+        const modalHelp = document.getElementById("modal-help");
+        const btnHelpOpen = document.getElementById("btn-help-open");
+        const btnHelpClose = document.getElementById("btn-help-close");
+
+        btnHelpOpen.addEventListener('click', (e) => {
+          modalHelp.classList.add("show");
+          e.stopPropagation();
+        });
+
+        btnHelpClose.addEventListener('click', () => {
+          modalHelp.classList.remove("show");
+        });
+
+        modalHelp.addEventListener('click', (e) => {
+          if (e.target === modalHelp) {
+            modalHelp.classList.remove("show");
+          }
+        });
+
+        // 🏆 ฟังก์ชันการแสดงผลสำหรับหน้าจอสรุปคะแนนหลังผ่านด่านอย่างสวยงามอลังการ
+        let rollupInterval = null;
+        window.showStageClearSummary = function() {
+          if (!window.gameState) return;
+
+          // ระงับการลดลงของเวลาระหว่างการคำนวณคะแนน
+          window.gameState.isLevelClearing = true;
+
+          const coins = window.gameState.coins;
+          const timeLeft = window.gameState.time;
+          const coinBonus = coins * 100; // 100 คะแนนต่อเหรียญ
+          const timeBonus = timeLeft * 10; // 10 คะแนนต่อวินาที
+          const totalBonus = coinBonus + timeBonus;
+
+          const overlay = document.getElementById("stage-clear-overlay");
+          document.getElementById("summary-world-text").innerText = "WORLD " + window.gameState.world;
+          document.getElementById("summary-coins").innerText = "x" + coins + " (+" + coinBonus + ")";
+          document.getElementById("summary-time").innerText = timeLeft + " วิ (+" + timeBonus + ")";
+
+          let displayedBonus = 0;
+          document.getElementById("summary-bonus-score").innerText = "+" + displayedBonus;
+          overlay.classList.add("show");
+
+          // เล่นเพลง Stage Clear และปิดเพลงฉากหลัง
+          if (window.music) {
+            if (window.music.overworld) window.music.overworld.pause();
+            if (window.music.underground) window.music.underground.pause();
+            if (window.music.clear) {
+              window.music.clear.currentTime = 0;
+              window.music.clear.play();
+            }
+          }
+
+          // แอนิเมชันเพิ่มคะแนน rollup
+          let currentStep = 0;
+          const totalSteps = 30;
+          const stepValue = totalBonus / totalSteps;
+
+          if (rollupInterval) clearInterval(rollupInterval);
+          rollupInterval = setInterval(() => {
+            currentStep++;
+            if (currentStep >= totalSteps) {
+              displayedBonus = totalBonus;
+              clearInterval(rollupInterval);
+              window.gameState.addScore(totalBonus);
+            } else {
+              displayedBonus = Math.floor(stepValue * currentStep);
+              if (window.sounds && window.sounds.coin) {
+                window.sounds.coin.currentTime = 0;
+                window.sounds.coin.play();
+              }
+            }
+            document.getElementById("summary-bonus-score").innerText = "+" + displayedBonus;
+          }, 60);
+        };
+
+        // 💀 ฟังก์ชันแสดงผลสำหรับหน้าจอจบเกมเมื่อชีวิตหมด
+        window.showGameOverSummary = function() {
+          if (!window.gameState) return;
+
+          const scoreStr = window.currentScoreInstance.score.toString().padStart(6, '0');
+          document.getElementById("game-over-score").innerText = scoreStr;
+
+          const overlay = document.getElementById("game-over-overlay");
+          overlay.classList.add("show");
+
+          if (window.music) {
+            if (window.music.overworld) window.music.overworld.pause();
+            if (window.music.underground) window.music.underground.pause();
+          }
+        };
+
+        // ผูกความสัมพันธ์การทำงานของปุ่มเริ่มเกมใหม่
+        document.getElementById("btn-restart-game").addEventListener("click", () => {
+          document.getElementById("game-over-overlay").classList.remove("show");
+
+          if (window.gameState) {
+            window.gameState.score = 0;
+            window.gameState.coins = 0;
+            window.gameState.lives = window.customInitialLives || 3;
+            window.gameState.world = "1-1";
+            window.gameState.isGameOver = false;
+            window.gameState.timeWarningTriggered = false;
+            window.gameState.realTimeAccumulator = 0.0;
+            window.gameState.time = window.customInitialTime || 400;
+            window.gameState.initialTimeLimit = window.customInitialTime || 400;
+          }
+
+          if (window.player) {
+            window.Mario.oneone();
+            window.player = new Mario.Player(level.playerPos);
+            level.loader();
+            input.reset();
+          }
+
+          if (window.music && window.music.overworld) {
+            window.music.overworld.currentTime = 0;
+            window.music.overworld.playbackRate = 1.0;
+            if (window.audioUnlocked) {
+              window.music.overworld.play();
+            }
+          }
+
+          if (window.sounds && window.sounds.powerup) {
+            window.sounds.powerup.currentTime = 0;
+            window.sounds.powerup.play();
+          }
+        });
+
+        // ผูกความสัมพันธ์การทำงานของปุ่มไปด่านถัดไป
+        document.getElementById("btn-next-level").addEventListener("click", () => {
+          document.getElementById("stage-clear-overlay").classList.remove("show");
+          if (window.nextLevelCallback) {
+            window.nextLevelCallback();
+            window.nextLevelCallback = null;
+          }
+        });
+
+        // API ดั้งเดิมสำหรับ API บอส
+        window.currentScoreInstance = {
+          get coinScore() {
+            return window.gameState ? window.gameState.coins : ((window.player) ? window.player.coins : 0);
+          },
+          get score() {
+            return window.gameState ? window.gameState.score : ((window.player) ? ((window.player.enemyKills || 0) * 100) : 0);
+          }
+        };
+
+      })();
+    </script>
+  </body>
+</html>

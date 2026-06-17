@@ -1,0 +1,28 @@
+html, body {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #000;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  margin: 0 auto;
+  background-color: #000;
+
+  /* 🎮 ทำให้ภาพพิกเซล 8-บิตคมชัดแบบเครื่องฟามิคอมจริง ไม่แตกเบลอ */
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-crisp-edges;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+p {
+  text-align: center;
+}
