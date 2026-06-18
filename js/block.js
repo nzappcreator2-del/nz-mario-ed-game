@@ -35,10 +35,48 @@
       this.break();
     } else if (this.standing){
       this.standing = false;
-      if (this.item) {
+      
+      if (this.isQuizBlock && this.item) {
+        const self = this;
+        const savedItem = this.item;
+
+        if (window.Mario && window.Mario.QuizUI) {
+          window.Mario.QuizUI.quizType = "block";
+          window.Mario.QuizUI.selectedIdx = 0;
+        }
+
+        if (window.quizEngine) {
+          window.quizEngine.onTimeout = function() {
+            if (window.sounds && window.sounds.bump) {
+              window.sounds.bump.play();
+            }
+            self.item = null;
+            window.quizCallback = null;
+          };
+
+          window.quizEngine.startQuiz();
+
+          window.quizCallback = function(isCorrect) {
+            if (isCorrect) {
+              savedItem.spawn();
+            } else {
+              if (window.sounds && window.sounds.bump) {
+                window.sounds.bump.play();
+              }
+            }
+            self.item = null;
+            window.quizCallback = null;
+          };
+        } else {
+          // Fallback
+          this.item.spawn();
+          this.item = null;
+        }
+      } else if (this.item) {
         this.item.spawn();
         this.item = null;
       }
+
       this.opos = [];
       this.opos[0] = this.pos[0];
       this.opos[1] = this.pos[1];

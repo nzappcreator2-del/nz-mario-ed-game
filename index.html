@@ -703,6 +703,521 @@
       .audio-toast.show {
         transform: translateX(-50%) translateY(-100px); /* ขยับขึ้นพ้น virtual controller */
       }
+
+      /* 🎨 สไตล์หน้าจอ HTML Overlay สำหรับการศึกษา (Difficulty & Quiz) */
+      .html-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(5, 2, 12, 0.85);
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        box-sizing: border-box;
+      }
+
+      .overlay-card {
+        background: #110924;
+        border: 3px solid #00f0ff;
+        box-shadow: 0 0 20px rgba(0, 240, 255, 0.4), inset 0 0 15px rgba(0, 240, 255, 0.2);
+        border-radius: 16px;
+        width: 90%;
+        max-width: 480px;
+        padding: 24px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        box-sizing: border-box;
+      }
+
+      .overlay-card.quiz-card {
+        border-color: #00f0ff;
+        box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+      }
+      .overlay-card.quiz-card.death-mode {
+        border-color: #ff007f;
+        box-shadow: 0 0 20px rgba(255, 0, 127, 0.4);
+      }
+
+      .overlay-title {
+        font-family: 'Press Start 2P', monospace;
+        font-size: 1.3rem;
+        margin: 0;
+        line-height: 1.2;
+        letter-spacing: 1px;
+      }
+      .neon-pink {
+        color: #ff007f;
+        text-shadow: 0 0 8px rgba(255, 0, 127, 0.6);
+      }
+      .neon-cyan {
+        color: #00f0ff;
+        text-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+      }
+
+      .overlay-subtitle {
+        font-family: 'Press Start 2P', monospace;
+        font-size: 0.75rem;
+        color: #00f0ff;
+        margin: 0;
+        letter-spacing: 0.5px;
+      }
+
+      .difficulty-options, .quiz-choices {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin: 10px 0;
+      }
+
+      .diff-option, .quiz-choice {
+        background: rgba(30, 16, 56, 0.5);
+        border: 2px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 12px 16px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        transition: all 0.2s ease;
+        text-align: left;
+      }
+
+      .diff-option:hover, .quiz-choice:hover {
+        border-color: rgba(0, 240, 255, 0.5);
+        background: rgba(0, 240, 255, 0.08);
+      }
+
+      .diff-option.active, .quiz-choice.active {
+        border-color: #ffdf00;
+        background: rgba(255, 223, 0, 0.15);
+        box-shadow: 0 0 12px rgba(255, 223, 0, 0.25);
+      }
+
+      .option-pointer, .choice-pointer {
+        font-family: 'Press Start 2P', monospace;
+        font-size: 0.8rem;
+        color: #ffdf00;
+        visibility: hidden;
+      }
+
+      .diff-option.active .option-pointer, .quiz-choice.active .choice-pointer {
+        visibility: visible;
+        animation: blink-pointer 0.8s infinite;
+      }
+
+      @keyframes blink-pointer {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0; }
+      }
+
+      .option-label, .choice-text {
+        font-family: 'Kanit', sans-serif;
+        font-weight: 600;
+        font-size: 1.05rem;
+        color: #ffffff;
+      }
+
+      .diff-option.active .option-label, .quiz-choice.active .choice-text {
+        color: #ffdf00;
+      }
+
+      .option-desc {
+        font-size: 0.75rem;
+        color: #b3aed4;
+        margin-left: auto;
+      }
+
+      .credit-section {
+        font-family: 'Kanit', sans-serif;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #ffdf00;
+        text-shadow: 0 0 5px rgba(255, 223, 0, 0.5);
+        background: rgba(255, 223, 0, 0.1);
+        border: 1px dashed rgba(255, 223, 0, 0.3);
+        padding: 6px 16px;
+        border-radius: 8px;
+        margin: 5px 0;
+        letter-spacing: 0.5px;
+      }
+
+      .controls-guide {
+        font-family: 'Press Start 2P', monospace;
+        font-size: 0.45rem;
+        color: #888888;
+        line-height: 1.6;
+        margin-top: 10px;
+      }
+      .controls-guide p { margin: 2px 0; }
+
+      /* ควิซ */
+      .quiz-question-container {
+        width: 100%;
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 12px;
+        padding: 16px;
+        box-sizing: border-box;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .quiz-question {
+        font-family: 'Kanit', sans-serif;
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #ffffff;
+        line-height: 1.4;
+        text-align: left;
+      }
+
+      .quiz-timer-container {
+        width: 100%;
+        height: 8px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 4px;
+        overflow: hidden;
+        margin-top: 10px;
+      }
+
+      .quiz-timer-bar {
+        height: 100%;
+        width: 100%;
+        background: #2ecc71;
+        transition: width 0.1s linear, background-color 0.3s ease;
+      }
+
+      .quiz-timer-text {
+        font-family: 'Press Start 2P', monospace;
+        font-size: 0.5rem;
+        color: #888888;
+      }
+
+      /* 🎥 โครงสร้างกล้องควบคุมความเคลื่อนไหว (Webcam Motion Control Widget) */
+      .motion-widget {
+        position: absolute;
+        bottom: 20px;
+        left: 20px;
+        width: 140px;
+        height: 105px;
+        border: 2px solid var(--secondary-neon);
+        border-radius: 8px;
+        background-color: rgba(10, 5, 20, 0.85);
+        box-shadow: var(--neon-glow-cyan);
+        z-index: 10;
+        overflow: hidden;
+        display: none; /* เริ่มต้นซ่อนไว้ */
+        flex-direction: column;
+        transition: all 0.3s ease;
+      }
+
+      .motion-widget.active {
+        display: flex;
+      }
+
+      .motion-video-preview {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scaleX(-1); /* สลับกระจกเพื่อให้ขยับตรงทิศทางตัวผู้เล่น */
+      }
+
+      /* แสดงสถานะการทำงาน */
+      .motion-status-bar {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 22px;
+        background: rgba(0, 0, 0, 0.7);
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+        font-size: 0.55rem;
+        font-family: 'Kanit', sans-serif;
+        color: #fff;
+        padding: 0 4px;
+        z-index: 11;
+      }
+
+      .motion-status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background-color: #e74c3c; /* แดง = หยุดนิ่ง */
+        transition: background-color 0.2s ease;
+      }
+
+      .motion-status-dot.active {
+        background-color: #2ecc71; /* เขียว = วิ่ง/ขยับ */
+        box-shadow: 0 0 5px #2ecc71;
+      }
+
+      /* 🎛️ สวิตช์สลับโหมด Motion ในหน้าเลือกระดับความยาก */
+      .motion-switch-container {
+        margin-top: 15px;
+        padding: 10px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        max-width: 280px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      .motion-switch-label {
+        font-size: 0.85rem;
+        color: #ffffff;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* ปรับแต่งสวิตช์ Toggle */
+      .switch {
+        position: relative;
+        display: inline-block;
+        width: 46px;
+        height: 22px;
+      }
+
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+
+      .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background-color: #ccc;
+        transition: .4s;
+        border-radius: 34px;
+      }
+
+      .slider:before {
+        position: absolute;
+        content: "";
+        height: 16px;
+        width: 16px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        transition: .3s;
+        border-radius: 50%;
+      }
+
+      input:checked + .slider {
+        background-color: var(--secondary-neon);
+        box-shadow: var(--neon-glow-cyan);
+      }
+
+      input:checked + .slider:before {
+        transform: translateX(24px);
+      }
+
+      /* 🔳 กรอบไกด์ตอนทำควิซ (Quiz Virtual Buttons Preview on Widget) */
+      .quiz-guide-overlays {
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        display: none;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr 1fr;
+        pointer-events: none;
+        z-index: 12;
+      }
+
+      .quiz-guide-overlays.active {
+        display: grid;
+      }
+
+      .guide-box {
+        border: 1px dashed rgba(255, 255, 255, 0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.55rem;
+        font-weight: bold;
+        background: rgba(255, 255, 255, 0.05);
+        color: rgba(255, 255, 255, 0.6);
+        transition: all 0.2s ease;
+      }
+
+      .guide-box.selected {
+        background: rgba(0, 240, 255, 0.35);
+        border: 1px solid var(--secondary-neon);
+        color: #fff;
+      }
+
+      /* ไกด์บ็อกซ์ขนาดใหญ่บนจอหลัก */
+      .main-screen-quiz-zones {
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        pointer-events: none;
+        z-index: 4;
+        display: none;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr 1fr;
+      }
+
+      .main-screen-quiz-zones.active {
+        display: grid;
+      }
+
+      .main-zone {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border: 1px dashed rgba(0, 240, 255, 0.15);
+        background: rgba(10, 5, 20, 0.1);
+        transition: all 0.2s ease;
+      }
+
+      .main-zone.active {
+        background: rgba(0, 240, 255, 0.15);
+        border: 2px solid var(--secondary-neon);
+      }
+
+      .main-zone-label {
+        font-size: 0.75rem;
+        font-family: 'Kanit', sans-serif;
+        font-weight: bold;
+        color: rgba(255, 255, 255, 0.4);
+        background: rgba(0, 0, 0, 0.65);
+        padding: 4px 8px;
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .main-zone.active .main-zone-label {
+        color: var(--secondary-neon);
+        text-shadow: 0 0 5px var(--secondary-neon);
+        border-color: var(--secondary-neon);
+      }
+
+      .main-zone-loader-bar {
+        width: 100px;
+        height: 8px;
+        background: rgba(255, 255, 255, 0.25);
+        border-radius: 4px;
+        overflow: hidden;
+        display: none;
+        margin-top: 4px;
+      }
+
+      .main-zone-loader-fill {
+        height: 100%;
+        width: 0%;
+        background-color: var(--secondary-neon);
+        box-shadow: var(--neon-glow-cyan);
+      }
+
+      .main-zone.active .main-zone-loader-bar {
+        display: block;
+      }
+
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+
+      /* 🎯 แยกสไตล์เฉพาะของหน้าเลือกระดับความยากเพื่อใส่รูปพื้นหลัง */
+      #difficulty-overlay {
+        background-image: url('https://i.postimg.cc/SKJjN2C1/Gemini-Generated-Image-6fhe7o6fhe7o6fhe.png');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        align-items: flex-end;
+        padding-bottom: 100px;
+      }
+
+      /* ปรับแต่งการ์ดของหน้าความยากให้มี Glassmorphism สวยงามระดับโปรดักชัน */
+      #difficulty-overlay .overlay-card {
+        background: rgba(17, 9, 36, 0.85);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 2px solid rgba(0, 240, 255, 0.5);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 
+                    0 0 20px rgba(0, 240, 255, 0.3), 
+                    inset 0 0 15px rgba(0, 240, 255, 0.1);
+        padding: 30px 24px;
+        gap: 20px;
+        border-radius: 20px;
+      }
+
+      /* ปรับดีไซน์ปุ่มตัวเลือกความยากให้อ่านง่ายและโมเดิร์น */
+      #difficulty-overlay .diff-option {
+        background: rgba(30, 16, 56, 0.65);
+        border: 1.5px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 14px 20px;
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15);
+      }
+
+      #difficulty-overlay .diff-option:hover {
+        border-color: rgba(0, 240, 255, 0.8);
+        background: rgba(0, 240, 255, 0.12);
+        transform: translateY(-2px);
+      }
+
+      #difficulty-overlay .diff-option.active {
+        border-color: #ffdf00;
+        background: rgba(255, 223, 0, 0.22);
+        box-shadow: 0 0 15px rgba(255, 223, 0, 0.35);
+        transform: scale(1.02);
+      }
+
+      /* จัดการ layout ของตัวเลือก */
+      #difficulty-overlay .option-label {
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        color: #ffffff;
+      }
+
+      #difficulty-overlay .option-desc {
+        font-size: 0.75rem;
+        color: rgba(255, 255, 255, 0.7);
+        margin-top: 2px;
+      }
+
+      #difficulty-overlay .option-pointer {
+        color: #ffdf00;
+        text-shadow: 0 0 5px #ffdf00;
+        font-size: 0.8rem;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+
+      #difficulty-overlay .diff-option.active .option-pointer {
+        opacity: 1;
+      }
+
+      /* ปรับแต่งปุ่มสวิตช์ Toggle Motion Control ในหน้าเริ่มต้น */
+      #difficulty-overlay .motion-switch-container {
+        margin-top: 5px;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        padding: 12px 16px;
+        border-radius: 12px;
+      }
     </style>
   </head>
   <body>
@@ -711,6 +1226,139 @@
     <div class="screen-wrapper">
       <div id="canvas-container">
         <!-- Canvas จะถูกแนบที่นี่โดย game.js -->
+      </div>
+
+      <!-- 📝 หน้าจอเลือกระดับความยาก (Difficulty Overlay) -->
+      <div id="difficulty-overlay" class="html-overlay" style="display: none;">
+        <div class="overlay-card">
+          
+          <div class="difficulty-options">
+            <div class="diff-option active" data-idx="0">
+              <span class="option-pointer">▶</span>
+              <span class="option-label">1. ง่าย (EASY)</span>
+              <div class="option-desc">คำถามทั่วไป - 15 วิ</div>
+            </div>
+            <div class="diff-option" data-idx="1">
+              <span class="option-pointer">▶</span>
+              <span class="option-label">2. ปานกลาง (MEDIUM)</span>
+              <div class="option-desc">ท้าทายขึ้น - 12 วิ</div>
+            </div>
+            <div class="diff-option" data-idx="2">
+              <span class="option-pointer">▶</span>
+              <span class="option-label">3. ยาก (HARD)</span>
+              <div class="option-desc">ยากที่สุด - 10 วิ</div>
+            </div>
+          </div>
+
+          <div class="motion-switch-container">
+            <span class="motion-switch-label">
+              🎥 ควบคุมด้วยท่าทาง (Motion Control)
+            </span>
+            <label class="switch">
+              <input type="checkbox" id="motion-control-toggle">
+              <span class="slider"></span>
+            </label>
+          </div>
+          
+          <div class="credit-section">
+            by Wasin Suksuwan ICT Talent CONNEXT ED
+          </div>
+          
+          <div class="controls-guide">
+            <p>PRESS UP/DOWN TO MOVE & ENTER TO SELECT</p>
+            <p>OR PRESS KEY 1, 2, 3 DIRECTLY</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ❓ หน้าจอคำถามคำตอบ (Quiz Overlay) -->
+      <div id="quiz-overlay" class="html-overlay" style="display: none;">
+        <div class="overlay-card quiz-card" id="quiz-card-box">
+          <h1 class="overlay-title" id="quiz-title-text">QUIZ BLOCK!</h1>
+          
+          <div class="quiz-question-container">
+            <div class="quiz-question" id="quiz-question-text">คำถามจะแสดงที่นี่</div>
+          </div>
+          
+          <div class="quiz-choices">
+            <div class="quiz-choice active" data-idx="0">
+              <span class="choice-pointer">▶</span>
+              <span class="choice-text" id="choice-0-text">ตัวเลือกที่ 1</span>
+            </div>
+            <div class="quiz-choice" data-idx="1">
+              <span class="choice-pointer">▶</span>
+              <span class="choice-text" id="choice-1-text">ตัวเลือกที่ 2</span>
+            </div>
+            <div class="quiz-choice" data-idx="2">
+              <span class="choice-pointer">▶</span>
+              <span class="choice-text" id="choice-2-text">ตัวเลือกที่ 3</span>
+            </div>
+            <div class="quiz-choice" data-idx="3">
+              <span class="choice-pointer">▶</span>
+              <span class="choice-text" id="choice-3-text">ตัวเลือกที่ 4</span>
+            </div>
+          </div>
+          
+          <div class="quiz-timer-container">
+            <div class="quiz-timer-bar" id="quiz-timer-bar"></div>
+          </div>
+          <div class="quiz-timer-text" id="quiz-timer-text">TIME LEFT: 15S</div>
+        </div>
+      </div>
+
+      <!-- 🎥 หน้าต่างกล้องเว็บแคมวิเคราะห์การเคลื่อนไหว -->
+      <div id="motion-widget-container" class="motion-widget">
+        <!-- วิดีโอหลักดึงภาพเว็บแคม (ซ่อนขนาดจริงและนำมาวาดลง canvas ลับ) -->
+        <video id="motion-video" class="motion-video-preview" playsinline muted style="display: none;"></video>
+        <!-- Canvas แสดงผลสำหรับให้ผู้เล่นเช็กตำแหน่งตัวเอง -->
+        <canvas id="motion-canvas" width="140" height="105" style="transform: scaleX(-1); width: 100%; height: 100%; object-fit: cover;"></canvas>
+        
+        <!-- โครงร่างคำใบ้ตอบคำถาม 4 ทิศทาง -->
+        <div id="quiz-guide-overlays" class="quiz-guide-overlays">
+          <div class="guide-box" id="guide-0">ข้อ 1</div>
+          <div class="guide-box" id="guide-1">ข้อ 2</div>
+          <div class="guide-box" id="guide-2">ข้อ 3</div>
+          <div class="guide-box" id="guide-3">ข้อ 4</div>
+        </div>
+
+        <div class="motion-status-bar">
+          <span style="display: flex; align-items: center; gap: 4px;">
+            <span id="motion-status-run" class="motion-status-dot"></span>
+            <span>วิ่ง</span>
+          </span>
+          <span style="display: flex; align-items: center; gap: 4px;">
+            <span id="motion-status-jump" class="motion-status-dot"></span>
+            <span>โดด</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- 🔳 ไกด์โซนตอบคำถาม 4 มุมบนหน้าจอหลักเพื่อความสวยงามและมองเห็นง่าย -->
+      <div id="main-screen-quiz-zones" class="main-screen-quiz-zones">
+        <div class="main-zone" id="main-zone-0">
+          <div class="main-zone-label">
+            <span>โบกมือซ้ายบน (ข้อ 1)</span>
+            <div class="main-zone-loader-bar"><div class="main-zone-loader-fill" id="zone-fill-0"></div></div>
+          </div>
+        </div>
+        <div class="main-zone" id="main-zone-1">
+          <div class="main-zone-label">
+            <span>โบกมือขวาบน (ข้อ 2)</span>
+            <div class="main-zone-loader-bar"><div class="main-zone-loader-fill" id="zone-fill-1"></div></div>
+          </div>
+        </div>
+        <div class="main-zone" id="main-zone-2">
+          <div class="main-zone-label">
+            <span>โบกมือซ้ายล่าง (ข้อ 3)</span>
+            <div class="main-zone-loader-bar"><div class="main-zone-loader-fill" id="zone-fill-2"></div></div>
+          </div>
+        </div>
+        <div class="main-zone" id="main-zone-3">
+          <div class="main-zone-label">
+            <span>โบกมือขวาล่าง (ข้อ 4)</span>
+            <div class="main-zone-loader-bar"><div class="main-zone-loader-fill" id="zone-fill-3"></div></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -898,6 +1546,11 @@
     <script type="text/javascript" src="js/input.js"></script>
     <script type="text/javascript" src="js/resources.js"></script>
     <script type="text/javascript" src="js/gamestate.js"></script>
+    <script type="text/javascript" src="js/quiz-data.js"></script>
+    <script type="text/javascript" src="js/quiz.js"></script>
+    <script type="text/javascript" src="js/difficulty-screen.js"></script>
+    <script type="text/javascript" src="js/quiz-ui.js"></script>
+    <script type="text/javascript" src="js/motion-detector.js"></script>
     <script type="text/javascript" src="js/sprite.js"></script>
     <script type="text/javascript" src="js/entity.js"></script>
     <script type="text/javascript" src="js/pipe.js"></script>
@@ -945,13 +1598,22 @@
             }
 
             // เล่นเพลงประกอบที่ถูกชะลอการเล่นไว้ (Deferred Playback)
+            const isDiffActive = window.difficultyScreen && window.difficultyScreen.active;
             if (window.pendingBgm) {
-              window.pendingBgm.play();
-              window.pendingBgm = null;
-              console.log("🔊 ปลดล็อกและเล่นเพลงที่ค้างอยู่สำเร็จ!");
+              if (isDiffActive) {
+                // เก็บไว้เล่นทีหลัง
+              } else {
+                window.pendingBgm.play();
+                window.pendingBgm = null;
+                console.log("🔊 ปลดล็อกและเล่นเพลงที่ค้างอยู่สำเร็จ!");
+              }
             } else if (window.music && window.music.overworld) {
-              window.music.overworld.play();
-              console.log("🔊 ปลดล็อกและเริ่มเล่นเพลงฉากหลังใหม่สำเร็จ!");
+              if (isDiffActive) {
+                window.pendingBgm = window.music.overworld;
+              } else {
+                window.music.overworld.play();
+                console.log("🔊 ปลดล็อกและเริ่มเล่นเพลงฉากหลังใหม่สำเร็จ!");
+              }
             }
 
             // ปิดปุ่มเปิดเสียง/ซ่อน toast
@@ -1376,6 +2038,11 @@
         document.getElementById("btn-restart-game").addEventListener("click", () => {
           document.getElementById("game-over-overlay").classList.remove("show");
 
+          if (window.difficultyScreen) {
+            window.difficultyScreen.active = true;
+            window.difficultyScreen.selectedIdx = 0;
+          }
+
           if (window.gameState) {
             window.gameState.score = 0;
             window.gameState.coins = 0;
@@ -1398,9 +2065,7 @@
           if (window.music && window.music.overworld) {
             window.music.overworld.currentTime = 0;
             window.music.overworld.playbackRate = 1.0;
-            if (window.audioUnlocked) {
-              window.music.overworld.play();
-            }
+            window.music.overworld.pause();
           }
 
           if (window.sounds && window.sounds.powerup) {

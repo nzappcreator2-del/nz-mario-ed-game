@@ -104,6 +104,73 @@ function init() {
     powerup: new Audio('sounds/powerup.wav'),
     stomp: new Audio('sounds/stomp.wav')
   };
+
+  // 📝 สร้างหน้าจอเลือกระดับความยาก (Pre-Game Screen)
+  window.difficultyScreen = new Mario.DifficultyScreen({
+    onSelect: function(diff) {
+      window.quizEngine = new Mario.QuizEngine({ difficulty: diff });
+      
+      let initialTime = 400;
+      if (diff === "easy") {
+        initialTime = 400;
+      } else if (diff === "medium") {
+        initialTime = 300;
+      } else if (diff === "hard") {
+        initialTime = 200;
+      }
+      
+      if (window.gameState) {
+        window.gameState.setTimeLimit(initialTime);
+      }
+
+      if (music && music.overworld && window.audioUnlocked) {
+        music.overworld.play();
+      }
+    }
+  });
+
+  // คอยรับคีย์อินพุตสำหรับหน้าจอย่อยต่างๆ (ความยาก / ควิซ)
+  document.addEventListener('keydown', function(e) {
+    // 1. หน้าจอเลือกระดับความยาก
+    if (window.difficultyScreen && window.difficultyScreen.active) {
+      let action = null;
+      if (e.keyCode === 38) action = "UP";
+      else if (e.keyCode === 40) action = "DOWN";
+      else if (e.keyCode === 13 || e.keyCode === 32 || e.keyCode === 88 || e.keyCode === 90) action = "CONFIRM";
+      else if (e.keyCode === 49 || e.keyCode === 97) action = "SELECT_1";
+      else if (e.keyCode === 50 || e.keyCode === 98) action = "SELECT_2";
+      else if (e.keyCode === 51 || e.keyCode === 99) action = "SELECT_3";
+
+      if (action) {
+        window.difficultyScreen.handleInput(action);
+        e.preventDefault();
+      }
+      return;
+    }
+
+    // 2. หน้าจอคำถามคำตอบ (Quiz UI)
+    if (window.quizEngine && window.quizEngine.isActive) {
+      let action = null;
+      if (e.keyCode === 38) action = "UP";
+      else if (e.keyCode === 40) action = "DOWN";
+      else if (e.keyCode === 13 || e.keyCode === 32 || e.keyCode === 88 || e.keyCode === 90) action = "CONFIRM";
+      else if (e.keyCode === 49 || e.keyCode === 97) action = "SELECT_1";
+      else if (e.keyCode === 50 || e.keyCode === 98) action = "SELECT_2";
+      else if (e.keyCode === 51 || e.keyCode === 99) action = "SELECT_3";
+      else if (e.keyCode === 52 || e.keyCode === 100) action = "SELECT_4";
+
+      if (action) {
+        const result = window.Mario.QuizUI.handleInput(action, window.quizEngine);
+        if (result !== null) {
+          if (typeof window.quizCallback === "function") {
+            window.quizCallback(result);
+          }
+        }
+        e.preventDefault();
+      }
+    }
+  });
+
   Mario.oneone();
 
   // 🏁 เริ่มใช้งาน GameState
@@ -111,6 +178,10 @@ function init() {
     initialTime: 400,
     world: "1-1"
   });
+
+  if (music && music.overworld) {
+    music.overworld.pause(); // หยุดเพลงรอจนกว่าจะเลือกความยาก
+  }
 
   // เล่นเสียงเตือนและเร่งความเร็วเพลง
   window.gameState.onTimeWarning = function() {
@@ -129,6 +200,48 @@ function init() {
       player.die();
     }
   };
+
+  // 🎥 เริ่มต้นระบบ Motion Control
+  window.motionDetector = new Mario.MotionDetector();
+
+  if (typeof document !== "undefined") {
+    const toggle = document.getElementById("motion-control-toggle");
+    const widget = document.getElementById("motion-widget-container");
+    const video = document.getElementById("motion-video");
+    const canvasPreview = document.getElementById("motion-canvas");
+
+    if (toggle && widget && video && canvasPreview) {
+      toggle.addEventListener("change", function() {
+        if (toggle.checked) {
+          widget.classList.add("active");
+          window.motionDetector.startCamera(video, canvasPreview, function() {
+            console.log("กล้องตรวจจับความเคลื่อนไหวพร้อมทำงาน");
+          });
+        } else {
+          window.motionDetector.stopCamera();
+          widget.classList.remove("active");
+          // ล้างสถานะปุ่มเพื่อป้องกันมาริโอ้เดินค้างเมื่อปิดโหมด
+          if (window.input && typeof window.input.reset === "function") {
+            window.input.reset();
+          }
+        }
+      });
+    }
+
+    // ผูกเหตุการณ์เมื่อตอบควิซสำเร็จผ่านการยกมือค้างไว้
+    window.motionDetector.onQuizConfirm = function(choiceIdx) {
+      if (window.quizEngine && window.quizEngine.isActive) {
+        // จำลองการป้อนตัวเลือกไปยัง QuizUI
+        const action = "SELECT_" + (choiceIdx + 1);
+        const result = window.Mario.QuizUI.handleInput(action, window.quizEngine);
+        if (result !== null) {
+          if (typeof window.quizCallback === "function") {
+            window.quizCallback(result);
+          }
+        }
+      }
+    };
+  }
 
   lastTime = Date.now();
   main();
@@ -149,6 +262,89 @@ function main() {
 }
 
 function update(dt) {
+  // หน้าจอเลือกระดับความยากกำลังทำงาน
+  if (window.difficultyScreen && window.difficultyScreen.active) {
+    return;
+  }
+
+  // อัปเดตและประมวลผล Motion Control หากเปิดใช้งาน
+  if (window.motionDetector && window.motionDetector.isEnabled) {
+    const isQuiz = !!(window.quizEngine && window.quizEngine.isActive);
+    window.motionDetector.isQuizMode = isQuiz;
+    
+    // อัปเดตตัวสะสมเวลาและประมวลผล (การตอบค้าง 1.2 วินาที)
+    window.motionDetector.update(dt);
+
+    // อัปเดตจุดแสดงสถานะความเคลื่อนไหวที่กล้อง
+    const runIndicator = document.getElementById("motion-status-run");
+    const jumpIndicator = document.getElementById("motion-status-jump");
+    if (runIndicator) {
+      if (window.motionDetector.isRunning) runIndicator.classList.add("active");
+      else runIndicator.classList.remove("active");
+    }
+    if (jumpIndicator) {
+      if (window.motionDetector.isJumping) jumpIndicator.classList.add("active");
+      else jumpIndicator.classList.remove("active");
+    }
+
+    if (isQuiz) {
+      // --- จัดการการแสดงผลไกด์ตอบคำถามบนหน้าจอหลัก ---
+      const mainZones = document.getElementById("main-screen-quiz-zones");
+      const miniZones = document.getElementById("quiz-guide-overlays");
+      if (mainZones) mainZones.classList.add("active");
+      if (miniZones) miniZones.classList.add("active");
+
+      // รีเซ็ตการแสดงผล Active ของโซนทั้งหมด
+      for (let z = 0; z < 4; z++) {
+        const mainZone = document.getElementById("main-zone-" + z);
+        const guideBox = document.getElementById("guide-" + z);
+        const fillBar = document.getElementById("zone-fill-" + z);
+        if (mainZone) mainZone.classList.remove("active");
+        if (guideBox) guideBox.classList.remove("selected");
+        if (fillBar) fillBar.style.width = "0%";
+      }
+
+      // เปิดไฮไลท์โซนและคำนวณหลอดพลังเมื่อตรวจพบการเอามือค้างไว้ในโซน
+      const activeChoice = window.motionDetector.activeQuizChoice;
+      if (activeChoice !== -1) {
+        const mainZone = document.getElementById("main-zone-" + activeChoice);
+        const guideBox = document.getElementById("guide-" + activeChoice);
+        const fillBar = document.getElementById("zone-fill-" + activeChoice);
+        if (mainZone) mainZone.classList.add("active");
+        if (guideBox) guideBox.classList.add("selected");
+        if (fillBar) {
+          const ratio = Math.min(1.0, window.motionDetector.quizSelectionTime / 1.2);
+          fillBar.style.width = (ratio * 100) + "%";
+        }
+      }
+    } else {
+      // ปิดหน้าจอแสดงกรอบตอบคำถาม 4 ทิศทาง
+      const mainZones = document.getElementById("main-screen-quiz-zones");
+      const miniZones = document.getElementById("quiz-guide-overlays");
+      if (mainZones) mainZones.classList.remove("active");
+      if (miniZones) miniZones.classList.remove("active");
+
+      // ถ้านักเรียนวิ่ง -> มาริโอ้วิ่ง, ถ้านิ่ง -> มาริโอนิ่ง (ตามคำสั่งผู้ใช้: "อย่าลืมถ้านักเรียนหยุดนิ่ง มาริโอก็นิ่งด้วยนะ")
+      if (window.motionDetector.isRunning) {
+        window.input.set('RIGHT', true);
+      } else {
+        window.input.set('RIGHT', false);
+      }
+
+      if (window.motionDetector.isJumping) {
+        window.input.set('JUMP', true);
+      } else {
+        window.input.set('JUMP', false);
+      }
+    }
+  }
+
+  // หน้าจอคำถามคำตอบกำลังทำงาน
+  if (window.quizEngine && window.quizEngine.isActive) {
+    window.quizEngine.update(dt);
+    return;
+  }
+
   gameTime += dt;
 
   handleInput();
@@ -247,6 +443,12 @@ function checkCollisions() {
 
 //draw the game!
 function render() {
+  // หน้าจอเลือกระดับความยากกำลังทำงาน
+  if (window.difficultyScreen && window.difficultyScreen.active) {
+    window.difficultyScreen.render(ctx);
+    return;
+  }
+
   updateables = [];
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = level.background;
@@ -298,6 +500,11 @@ function render() {
   level.pipes.forEach (function(pipe) {
     renderEntity(pipe);
   });
+
+  // วาดทับด้วยหน้าจอคำถามคำตอบ (Quiz UI)
+  if (window.quizEngine && window.quizEngine.isActive) {
+    window.Mario.QuizUI.render(ctx, window.quizEngine);
+  }
 }
 
 function renderEntity(entity) {

@@ -118,7 +118,7 @@ oneone = Mario.oneone = function() {
   //interactable terrain
   level.putQBlock(16, 9, new Mario.Bcoin([256, 144]));
   level.putBrick(20, 9, null);
-  level.putQBlock(21, 9, new Mario.Mushroom([336, 144]));
+  level.putQuizBlock(21, 9, new Mario.Mushroom([336, 144]));
   level.putBrick(22, 9, null);
   level.putQBlock(22, 5, new Mario.Bcoin([352, 80]));
   level.putQBlock(23, 9, new Mario.Bcoin([368, 144]));
@@ -141,13 +141,13 @@ oneone = Mario.oneone = function() {
   level.putBrick(91, 5, null);
   level.putBrick(92, 5, null);
   level.putBrick(93, 5, null);
-  level.putQBlock(94, 5, new Mario.Bcoin([1504, 80]));
+  level.putQuizBlock(94, 5, new Mario.Bcoin([1504, 80]));
   level.putBrick(94, 9, null);
   level.putBrick(100, 9, new Mario.Star([1600, 144]));
   level.putBrick(101, 9, null);
   level.putQBlock(105, 9, new Mario.Bcoin([1680, 144]));
   level.putQBlock(108, 9, new Mario.Bcoin([1728, 144]));
-  level.putQBlock(108, 5, new Mario.Mushroom([1728, 80]));
+  level.putQuizBlock(108, 5, new Mario.Mushroom([1728, 80]));
   level.putQBlock(111, 9, new Mario.Bcoin([1776, 144]));
   level.putBrick(117, 9, null);
   level.putBrick(120, 5, null);
@@ -180,7 +180,7 @@ oneone = Mario.oneone = function() {
   level.putPipe(163, 13, 2);
   level.putBrick(168, 9, null);
   level.putBrick(169, 9, null);
-  level.putQBlock(170, 9, new Mario.Bcoin([2720, 144]));
+  level.putQuizBlock(170, 9, new Mario.Bcoin([2720, 144]));
   level.putBrick(171, 9, null);
   level.putPipe(179, 13, 2);
   level.putWall(181, 13, 1);

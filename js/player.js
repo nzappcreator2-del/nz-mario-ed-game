@@ -429,6 +429,45 @@
 	};
 
 	Player.prototype.die = function () {
+		if (window.quizEngine && !this.bypassQuiz) {
+			const self = this;
+			
+			if (window.Mario && window.Mario.QuizUI) {
+				window.Mario.QuizUI.quizType = "death";
+				window.Mario.QuizUI.selectedIdx = 0;
+			}
+			
+			window.quizEngine.onTimeout = function() {
+				self.bypassQuiz = true;
+				self.die();
+				self.bypassQuiz = false;
+				window.quizCallback = null;
+			};
+			
+			window.quizEngine.startQuiz();
+			
+			window.quizCallback = function(isCorrect) {
+				if (isCorrect) {
+					// รอดตาย
+					if (self.pos[1] >= 240) {
+						// ถ้าตกเหว ให้เด้งกลับขึ้นมาบนพื้นที่ปลอดภัยเหนือเหว
+						self.pos = [vX + 64, 100];
+						self.vel = [0, 0];
+					} else {
+						// ถ้าโดนมอนสเตอร์ชน ให้สถานะเป็นอมตะชั่วคราวเพื่อตั้งตัว
+						self.invincibility = 120;
+					}
+				} else {
+					// ตายจริง
+					self.bypassQuiz = true;
+					self.die();
+					self.bypassQuiz = false;
+				}
+				window.quizCallback = null;
+			};
+			return;
+		}
+
 		// หักชีวิตมาริโอเมื่อตาย
 		if (window.gameState) {
 			window.gameState.lives -= 1;

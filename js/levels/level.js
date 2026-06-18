@@ -122,6 +122,16 @@
     });
   };
 
+  Level.prototype.putQuizBlock = function(x, y, item) {
+    this.blocks[y][x] = new Mario.Block( {
+      pos: [x*16, y*16],
+      item: item,
+      sprite: this.qblockSprite,
+      usedSprite: this.ublockSprite
+    });
+    this.blocks[y][x].isQuizBlock = true;
+  };
+
   Level.prototype.putBrick = function(x,y,item) {
     this.blocks[y][x] = new Mario.Block({
       pos: [x*16, y*16],
