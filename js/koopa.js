@@ -40,7 +40,7 @@
       this.sprite.img = 'sprites/enemyr.png';
     }
 
-    if (this.pos[0] - vX > 336) { //if we're too far away, do nothing.
+    if (this.pos[0] - vX > 400) { //if we're too far away, do nothing.
       return;
     } else if (this.pos[0] - vX < -32) {
       delete level.enemies[this.idx];

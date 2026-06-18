@@ -99,4 +99,41 @@ describe("Mario.Player Death Quiz Integration Tests (TDD)", () => {
     expect(player.dying).toBe(2);
     expect(global.music.death.play).toHaveBeenCalledTimes(1);
   });
+
+  it("เมื่อผู้เล่นตกเหว (Y >= 240) และตอบคำถามถูก ผู้เล่นจะต้องถูกวาร์ปไปยังแผ่นดินปลอดภัย (Safe Platform) ทางซ้ายตัวแรกเหนือเหว", () => {
+    const Player = global.Mario.Player;
+    const QuizEngine = global.Mario.QuizEngine;
+
+    // จำลอง level.statics ให้มีบล็อกดินในแถว 13 และ 14 เพื่อเป็นแผ่นดินปลอดภัย
+    global.level = {
+      statics: []
+    };
+    for (let i = 0; i < 15; i++) {
+      global.level.statics[i] = [];
+    }
+    
+    // วางดินปลอดภัยที่บล็อก X = 6 และ X = 7 (พิกัด X = 96 ถึง 127)
+    // สำหรับบล็อก X = 8, 9, 10 เป็นเหว (ไม่มีวัตถุ floor)
+    global.level.statics[13][6] = { breakable: false };
+    global.level.statics[14][6] = { breakable: false };
+    global.level.statics[13][7] = { breakable: false };
+    global.level.statics[14][7] = { breakable: false };
+
+    global.window.quizEngine = new QuizEngine({ difficulty: "easy" });
+    
+    // ผู้เล่นตกเหวที่ตำแหน่ง X = 150 (บล็อก ~9), Y = 250 (ตกเหวแล้ว)
+    const player = new Player([150, 250]); 
+    global.vX = 90; // viewport อยู่ที่ 90 (บล็อก 5)
+
+    player.die();
+
+    // จำลองตอบถูก
+    global.window.quizCallback(true);
+
+    // พิกัด X ของผู้เล่นต้องถูกวาร์ปกลับไปที่ดินปลอดภัยบล็อก X = 7 (พิกัด X = 7 * 16 + 8 = 120)
+    // และ Y ต้องอยู่เหนือพื้นดิน (เซ็ต Y = 100)
+    expect(player.pos[0]).toBe(120);
+    expect(player.pos[1]).toBe(100);
+    expect(player.vel[1]).toBe(0);
+  });
 });

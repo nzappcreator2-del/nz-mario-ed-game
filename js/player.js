@@ -450,8 +450,28 @@
 				if (isCorrect) {
 					// รอดตาย
 					if (self.pos[1] >= 240) {
-						// ถ้าตกเหว ให้เด้งกลับขึ้นมาบนพื้นที่ปลอดภัยเหนือเหว
-						self.pos = [vX + 64, 100];
+						// สแกนย้อนกลับทางซ้ายเพื่อหาพื้นดินปลอดภัย (Safe Platform) ที่ผู้เล่นสามารถยืนได้
+						let targetX = self.pos[0];
+						let foundSafeGround = false;
+						
+						const startBlockX = Math.floor(self.pos[0] / 16);
+						const limitBlockX = Math.max(0, Math.floor(vX / 16));
+						
+						for (let bx = startBlockX; bx >= limitBlockX; bx--) {
+							// ตรวจสอบว่า แถว 13 หรือ 14 (ซึ่งปกติเป็นพื้นดิน) มีบล็อกดินอยู่ และไม่ใช่พื้นที่ว่างเหว
+							if (level.statics[13] && level.statics[13][bx] && !level.statics[13][bx].breakable) {
+								targetX = bx * 16 + 8; // ปักลงกลางบล็อกดิน
+								foundSafeGround = true;
+								break;
+							}
+						}
+						
+						if (!foundSafeGround) {
+							// fallback
+							targetX = vX + 32;
+						}
+						
+						self.pos = [targetX, 100];
 						self.vel = [0, 0];
 					} else {
 						// ถ้าโดนมอนสเตอร์ชน ให้สถานะเป็นอมตะชั่วคราวเพื่อตั้งตัว

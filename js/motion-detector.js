@@ -34,7 +34,8 @@
 
     // เกณฑ์การประมวลผล
     this.pixelDiffThreshold = 35; // ความต่างของค่าสี (0-255)
-    this.motionDensityThreshold = 0.02; // เกณฑ์ความหนาแน่นพิกเซลที่ขยับ (2%)
+    this.runDensityThreshold = 0.02; // เกณฑ์ความหนาแน่นพิกเซลที่ขยับสำหรับวิ่ง (2%)
+    this.jumpDensityThreshold = 0.08; // เกณฑ์การกระโดดให้สูงขึ้นเพื่อไม่ให้กระโดดง่ายเกินไป (8%)
     this.lastProcessTime = 0;
     this.processInterval = 75; // ประมวลผลทุกๆ 75ms (~13 FPS) เพื่อประหยัด CPU/GPU
   };
@@ -110,7 +111,7 @@
         const zone = quizZones[z];
         if (zone.totalPixels > 0) {
           const density = zone.motionPixels / zone.totalPixels;
-          if (density > this.motionDensityThreshold && density > maxDensity) {
+          if (density > this.runDensityThreshold && density > maxDensity) {
             maxDensity = density;
             activeZoneIdx = z;
           }
@@ -134,7 +135,7 @@
       // ตรวจสอบการวิ่ง (ครึ่งล่าง)
       if (lowerTotalPixels > 0) {
         const lowerDensity = lowerMotionPixels / lowerTotalPixels;
-        this.isRunning = lowerDensity > this.motionDensityThreshold;
+        this.isRunning = lowerDensity > this.runDensityThreshold;
       } else {
         this.isRunning = false;
       }
@@ -142,7 +143,7 @@
       // ตรวจสอบการกระโดด (ครึ่งบน)
       if (upperTotalPixels > 0) {
         const upperDensity = upperMotionPixels / upperTotalPixels;
-        this.isJumping = upperDensity > this.motionDensityThreshold;
+        this.isJumping = upperDensity > this.jumpDensityThreshold;
       } else {
         this.isJumping = false;
       }
